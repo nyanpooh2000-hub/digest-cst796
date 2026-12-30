@@ -1,0 +1,30 @@
+name: サイト名をリンクにする
+on:
+  push:
+    branches: [main]
+    paths: [index.html, '.github/scripts/link_titles.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: link-titles
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 .github/scripts/link_titles.py
+      - name: 変更があれば公開
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "サイト名をトップページへのリンクにする"
+          git push
+          # Actions からの push では Pages が更新されないことがあるため明示的に依頼
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
